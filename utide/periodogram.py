@@ -39,6 +39,19 @@ freq_bands = np.array(
 
 
 def fbndavg(P, freq, cfreq=None, fbands=None):
+
+    nbands = fbands.shape[0]
+
+    # Better to leave it as a masked array?
+    avP = avP.filled(np.nan)
+
+    return avP
+
+    for k, (f0, f1) in enumerate(fbands):
+        i0, i1 = np.searchsorted(freq, [f0, f1])
+        i1 = min(nfreq, i1 + 1)
+        inband = slice(i0, i1)
+        avP[k] = P[inband].mean()
     """
     Band-average periodogram, excluding constituent frequencies
 
@@ -63,11 +76,10 @@ def fbndavg(P, freq, cfreq=None, fbands=None):
     From ut_fbndavg, which was based on residual_spectrum.m of
     t_tide, Pawlowicz et al. (2002).
     """
+    avP = np.ma.zeros((nbands,), dtype=P.dtype)
 
     if fbands is None:
         fbands = freq_bands
-
-    nfreq = len(freq)
 
     if cfreq is not None:
         # Exclude periodogram values that are nearest neighbors of
@@ -78,19 +90,7 @@ def fbndavg(P, freq, cfreq=None, fbands=None):
         i_constit = np.clip(i_constit, 0, nfreq)
         P[i_constit] = np.ma.masked
 
-    nbands = fbands.shape[0]
-    avP = np.ma.zeros((nbands,), dtype=P.dtype)
-
-    for k, (f0, f1) in enumerate(fbands):
-        i0, i1 = np.searchsorted(freq, [f0, f1])
-        i1 = min(nfreq, i1 + 1)
-        inband = slice(i0, i1)
-        avP[k] = P[inband].mean()
-
-    # Better to leave it as a masked array?
-    avP = avP.filled(np.nan)
-
-    return avP
+    nfreq = len(freq)
 
 
 def _lomb_freqs(t, fbands=None, ofac=1, max_per_band=500):
